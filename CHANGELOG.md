@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.5.0 - Unreleased
+## 0.5.0 - 2026-12-27
 
 - Guard file actions during loading and wait for successful playback before saving the selection.
 - Persist random cycles, history and favorites. Add pause, previous, copy and reveal actions.
 - Add per-output D-Bus commands, static panoramas, optional accent extraction and a local change hook.
 - Add video speed, audio, clip ranges, repeat counts, lock and window-aware pause, and battery policy.
 - Add ten shader effects, JSON presets, QtTest coverage and build automation.
+- Arch packages now declare plasma5support and kdeclarative so the wallpaper and settings load on minimal installations.
 
 ## 0.4.1 - 2026-10-04
 
