@@ -7,7 +7,12 @@ import QtQuick
 
 Item {
     id: root
+    property var videoOptions: null
 
+    readonly property int startMs: videoOptions && player.duration > videoOptions.VideoStart * 1000 ? videoOptions.VideoStart * 1000 : 0
+    readonly property int endMs: videoOptions && videoOptions.VideoLength > 0 ? Math.min(player.duration, startMs + videoOptions.VideoLength * 1000) : player.duration
+    readonly property real soundLevel: videoOptions ? videoOptions.VideoVolume / 100 : 0
+    onSoundLevelChanged: Qt.callLater(root._syncAudioTrack)
     property bool desiredPlaying: false
     property int fillMode: VideoOutput.PreserveAspectCrop
     property int firstFrameTimeout: 8000
@@ -20,29 +25,30 @@ Item {
     readonly property alias hasAudio: player.hasAudio
     readonly property alias hasVideo: player.hasVideo
     readonly property alias activeAudioTrack: player.activeAudioTrack
-    readonly property bool ready: state.firstFrameReady
-    readonly property bool failed: state.failed
-    readonly property string firstFrameMethod: state.firstFrameMethod
-    readonly property int sourceGeneration: state.generation
+    readonly property bool ready: mediaState.firstFrameReady
+    readonly property bool failed: mediaState.failed
+    readonly property string firstFrameMethod: mediaState.firstFrameMethod
+    readonly property int sourceGeneration: mediaState.generation
 
     signal readyForTransition()
     signal playbackEnded()
     signal loadFailed(string reason)
 
     function load(sourceUrl) {
-        var generation = state.generation + 1;
-        state.generation = generation;
+        var generation = mediaState.generation + 1;
+        mediaState.generation = generation;
         firstFrameTimer.stop();
         player.stop();
         player.source = "";
-        state.requestedState = MediaPlayer.StoppedState;
-        state.firstFrameReady = false;
-        state.firstFrameMethod = "";
-        state.failed = false;
-        state.endingEmitted = false;
-        state.priming = true;
+        mediaState.requestedState = MediaPlayer.StoppedState;
+        mediaState.sought = false;
+        mediaState.firstFrameReady = false;
+        mediaState.firstFrameMethod = "";
+        mediaState.failed = false;
+        mediaState.endingEmitted = false;
+        mediaState.priming = true;
         Qt.callLater(function() {
-            if (generation !== state.generation)
+            if (generation !== mediaState.generation)
                 return;
 
             firstFrameTimer.restart();
@@ -62,26 +68,27 @@ Item {
 
     function stop() {
         desiredPlaying = false;
-        state.priming = false;
-        state.requestedState = MediaPlayer.StoppedState;
+        mediaState.priming = false;
+        mediaState.requestedState = MediaPlayer.StoppedState;
         player.stop();
     }
 
     function unload() {
-        var generation = state.generation + 1;
-        state.generation = generation;
+        var generation = mediaState.generation + 1;
+        mediaState.generation = generation;
         firstFrameTimer.stop();
         stop();
         player.source = "";
-        state.firstFrameReady = false;
-        state.firstFrameMethod = "";
-        state.failed = false;
-        state.endingEmitted = false;
+        mediaState.sought = false;
+        mediaState.firstFrameReady = false;
+        mediaState.firstFrameMethod = "";
+        mediaState.failed = false;
+        mediaState.endingEmitted = false;
         Qt.callLater(function() {
-            if (generation !== state.generation)
+            if (generation !== mediaState.generation)
                 return;
 
-            state.requestedState = MediaPlayer.StoppedState;
+            mediaState.requestedState = MediaPlayer.StoppedState;
             player.stop();
         });
     }
@@ -90,46 +97,47 @@ Item {
         if (!player.source)
             return;
 
-        state.endingEmitted = false;
-        player.position = 0;
-        play();
+        mediaState.endingEmitted = false;
+        player.position = root.startMs;
+        _reconcilePlayback();
     }
 
     function _requestPlay() {
         if (!player.source)
             return;
 
-        if (state.requestedState === MediaPlayer.PlayingState && player.playbackState === MediaPlayer.PlayingState)
+        if (mediaState.requestedState === MediaPlayer.PlayingState && player.playbackState === MediaPlayer.PlayingState)
             return;
 
-        state.requestedState = MediaPlayer.PlayingState;
+        mediaState.requestedState = MediaPlayer.PlayingState;
         player.play();
     }
 
     function _requestPause() {
-        if (state.requestedState === MediaPlayer.PausedState && player.playbackState === MediaPlayer.PausedState)
+        if (mediaState.requestedState === MediaPlayer.PausedState && player.playbackState === MediaPlayer.PausedState)
             return;
 
-        state.requestedState = MediaPlayer.PausedState;
+        mediaState.requestedState = MediaPlayer.PausedState;
         player.pause();
     }
 
-    function _disableAudioTrack() {
-        if (player.activeAudioTrack !== -1)
-            player.activeAudioTrack = -1;
+    function _syncAudioTrack() {
+        const track = root.soundLevel > 0 && player.audioTracks.length ? 0 : -1;
+        if (player.activeAudioTrack !== track)
+            player.activeAudioTrack = track;
     }
 
     function _reconcilePlayback() {
-        if (!player.source || state.failed)
+        if (!player.source || mediaState.failed)
             return;
 
-        if (!state.firstFrameReady) {
-            if (state.priming)
+        if (!mediaState.firstFrameReady) {
+            if (mediaState.priming)
                 _requestPlay();
 
             return;
         }
-        if (state.endingEmitted)
+        if (mediaState.endingEmitted)
             _requestPause();
         else if (desiredPlaying)
             _requestPlay();
@@ -138,36 +146,37 @@ Item {
     }
 
     function _markFirstFrame(method) {
-        if (state.firstFrameReady || state.failed || !player.source)
+        if (mediaState.firstFrameReady || mediaState.failed || !player.source)
             return;
 
-        state.firstFrameReady = true;
-        state.firstFrameMethod = method;
-        state.priming = false;
+        mediaState.firstFrameReady = true;
+        mediaState.firstFrameMethod = method;
+        mediaState.priming = false;
         firstFrameTimer.stop();
         _reconcilePlayback();
         readyForTransition();
     }
 
     function _fail(reason) {
-        if (state.failed)
+        if (mediaState.failed)
             return;
 
-        state.failed = true;
-        state.priming = false;
+        mediaState.failed = true;
+        mediaState.priming = false;
         firstFrameTimer.stop();
         player.stop();
         player.source = "";
-        state.requestedState = MediaPlayer.StoppedState;
+        mediaState.requestedState = MediaPlayer.StoppedState;
         loadFailed(reason);
     }
 
     onDesiredPlayingChanged: _reconcilePlayback()
 
     QtObject {
-        id: state
+        id: mediaState
 
         property int generation: 0
+        property bool sought: false
         property int requestedState: MediaPlayer.StoppedState
         property bool priming: false
         property bool firstFrameReady: false
@@ -177,7 +186,7 @@ Item {
     }
 
     VideoOutput {
-        id: videoOutput
+        id: videoView
 
         anchors.fill: parent
         fillMode: root.fillMode
@@ -186,8 +195,8 @@ Item {
     AudioOutput {
         id: silentAudioOutput
 
-        muted: true
-        volume: 0
+        muted: !root.desiredPlaying || !mediaState.firstFrameReady || root.soundLevel <= 0
+        volume: root.soundLevel
     }
 
     MediaPlayer {
@@ -195,10 +204,11 @@ Item {
 
         activeAudioTrack: -1
         audioOutput: silentAudioOutput
+        playbackRate: root.videoOptions ? Math.max(0.25, root.videoOptions.VideoSpeed / 100) : 1
         loops: 1
-        videoOutput: videoOutput
+        videoOutput: videoView
 
-        onActiveTracksChanged: Qt.callLater(root._disableAudioTrack)
+        onActiveTracksChanged: Qt.callLater(root._syncAudioTrack)
         onErrorOccurred: function(error, errorString) {
             root._fail("media-error-" + error + ": " + errorString);
         }
@@ -206,39 +216,43 @@ Item {
             if (mediaStatus === MediaPlayer.InvalidMedia)
                 root._fail("invalid-media: " + errorString);
             else if (mediaStatus === MediaPlayer.EndOfMedia) {
-                if (!state.endingEmitted) {
-                    state.endingEmitted = true;
+                if (!mediaState.endingEmitted) {
+                    mediaState.endingEmitted = true;
                     root.playbackEnded();
                 }
             }
             else if (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) {
-                root._disableAudioTrack();
+                if (!mediaState.sought && player.seekable && root.startMs > 0) {
+                    mediaState.sought = true;
+                    player.position = root.startMs;
+                }
+                root._syncAudioTrack();
                 root._reconcilePlayback();
             }
         }
         onPlaybackStateChanged: Qt.callLater(root._reconcilePlayback)
         onPositionChanged: function(position) {
-            if (!state.firstFrameReady && position > 0 && (duration <= 0 || position < duration))
+            if (!mediaState.firstFrameReady && position > 0 && (duration <= 0 || position < duration))
                 root._markFirstFrame("position");
-            if (state.firstFrameReady && !state.endingEmitted && duration > 0 && position > 0 && duration - position <= root.endGuard) {
-                state.endingEmitted = true;
+            if (mediaState.firstFrameReady && !mediaState.endingEmitted && duration > 0 && position > 0 && root.endMs - position <= Math.min(root.endGuard, (root.endMs - root.startMs) / 10)) {
+                mediaState.endingEmitted = true;
                 root._requestPause();
                 root.playbackEnded();
             }
         }
-        onTracksChanged: root._disableAudioTrack()
+        onTracksChanged: root._syncAudioTrack()
     }
 
     Connections {
-        target: videoOutput.videoSink
+        target: videoView.videoSink
 
         function onVideoFrameChanged(frame) {
-            var generation = state.generation;
+            var generation = mediaState.generation;
             Qt.callLater(function() {
-                if (generation !== state.generation)
+                if (generation !== mediaState.generation)
                     return;
 
-                var size = videoOutput.videoSink.videoSize;
+                var size = videoView.videoSink.videoSize;
                 if (size.width > 0 && size.height > 0)
                     root._markFirstFrame("videoSink");
             });

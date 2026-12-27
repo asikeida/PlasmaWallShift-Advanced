@@ -7,6 +7,7 @@ import QtQuick
 
 Item {
     id: root
+    property var videoOptions: null
 
     property int fillMode: Image.PreserveAspectCrop
     property size sourceSize: Qt.size(0, 0)
@@ -331,6 +332,7 @@ Item {
         anchors.fill: parent
         fillMode: root.fillMode
         sourceSize: root.sourceSize
+        videoOptions: root.videoOptions
         activePlayback: root.playbackEnabled && s.activeLayer === "a" && !s.animating
         opacity: 1
         z: 0
@@ -347,6 +349,7 @@ Item {
         anchors.fill: parent
         fillMode: root.fillMode
         sourceSize: root.sourceSize
+        videoOptions: root.videoOptions
         activePlayback: root.playbackEnabled && s.activeLayer === "b" && !s.animating
         opacity: 0
         z: 1

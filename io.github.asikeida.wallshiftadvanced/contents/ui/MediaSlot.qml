@@ -3,18 +3,20 @@
 */
 
 import QtQuick
+import QtQuick.Window
 
 Item {
     id: root
+    property var videoOptions: null
 
     property int fillMode: Image.PreserveAspectCrop
     property size sourceSize: Qt.size(0, 0)
     property bool activePlayback: false
-    readonly property string mediaKind: state.mediaKind
-    readonly property string sourcePath: state.sourcePath
-    readonly property string sourceUrl: state.sourceUrl
-    readonly property bool ready: state.ready
-    readonly property bool failed: state.failed
+    readonly property string mediaKind: mediaState.mediaKind
+    readonly property string sourcePath: mediaState.sourcePath
+    readonly property string sourceUrl: mediaState.sourceUrl
+    readonly property bool ready: mediaState.ready
+    readonly property bool failed: mediaState.failed
 
     signal readyForTransition()
     signal loadFailed(string reason)
@@ -25,18 +27,19 @@ Item {
         if (!entry)
             return;
 
-        state.sourcePath = String(entry.path || "");
-        state.sourceUrl = String(entry.url || entry.path || "");
-        state.mediaKind = String(entry.kind || "image");
-        state.failed = false;
-        if (state.mediaKind === "video") {
+        mediaState.sourcePath = String(entry.path || "");
+        mediaState.sourceUrl = String(entry.url || entry.path || "");
+        mediaState.mediaKind = String(entry.kind || "image");
+        mediaState.failed = false;
+        if (mediaState.mediaKind === "video") {
             videoLoader.setSource(Qt.resolvedUrl("VideoSurface.qml"), {
+                "videoOptions": Qt.binding(function() { return root.videoOptions; }),
                 "desiredPlaying": root.activePlayback,
                 "fillMode": root.videoFillMode()
             });
             videoLoader.active = true;
         } else {
-            image.source = state.sourceUrl;
+            image.source = mediaState.sourceUrl;
         }
     }
 
@@ -45,15 +48,15 @@ Item {
         if (videoLoader.item)
             videoLoader.item.unload();
         videoLoader.active = false;
-        state.sourcePath = "";
-        state.sourceUrl = "";
-        state.mediaKind = "none";
-        state.ready = false;
-        state.failed = false;
+        mediaState.sourcePath = "";
+        mediaState.sourceUrl = "";
+        mediaState.mediaKind = "none";
+        mediaState.ready = false;
+        mediaState.failed = false;
     }
 
     function restartVideo() {
-        if (state.mediaKind === "video" && videoLoader.item)
+        if (mediaState.mediaKind === "video" && videoLoader.item)
             videoLoader.item.restart();
     }
 
@@ -77,7 +80,7 @@ Item {
     onFillModeChanged: syncVideoProperties()
 
     QtObject {
-        id: state
+        id: mediaState
 
         property string sourcePath: ""
         property string sourceUrl: ""
@@ -90,7 +93,7 @@ Item {
         id: image
 
         anchors.fill: parent
-        visible: state.mediaKind === "image"
+        visible: mediaState.mediaKind === "image"
         fillMode: root.fillMode
         sourceSize: root.sourceSize
         asynchronous: true
@@ -99,10 +102,10 @@ Item {
         smooth: true
         onStatusChanged: {
             if (status === Image.Ready) {
-                state.ready = true;
+                mediaState.ready = true;
                 root.readyForTransition();
             } else if (status === Image.Error) {
-                state.failed = true;
+                mediaState.failed = true;
                 root.loadFailed("image-load-error");
             }
         }
@@ -112,11 +115,15 @@ Item {
         id: videoLoader
 
         anchors.fill: parent
-        visible: state.mediaKind === "video"
+        visible: mediaState.mediaKind === "video"
         active: false
+        onStatusChanged: {
+            if (status === Loader.Error)
+                root.loadFailed("Qt Multimedia unavailable");
+        }
         onLoaded: {
             root.syncVideoProperties();
-            item.load(state.sourceUrl);
+            item.load(mediaState.sourceUrl);
         }
     }
 
@@ -125,7 +132,7 @@ Item {
         enabled: videoLoader.item !== null
 
         function onLoadFailed(reason) {
-            state.failed = true;
+            mediaState.failed = true;
             root.loadFailed(reason);
         }
 
@@ -134,7 +141,7 @@ Item {
         }
 
         function onReadyForTransition() {
-            state.ready = true;
+            mediaState.ready = true;
             root.readyForTransition();
         }
     }

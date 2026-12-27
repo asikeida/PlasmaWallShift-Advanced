@@ -347,9 +347,15 @@ WallpaperItem {
     }
 
     property string previousTarget: ""
+    property int plays: 0
     function advanceAfterPlayback() {
         if (root.visibleMedia !== wallpaperMedia.currentPath)
             return;
+        if (++root.plays < root.configuration.VideoLoops) {
+            wallpaperMedia.restartActiveVideo();
+            return;
+        }
+        root.plays = 0;
         var index = root.nextIndex();
         if (index < 0)
             return;
@@ -374,6 +380,7 @@ WallpaperItem {
             cfg.RecentPaths = JSON.stringify(Playlist.remember(root.recent, root.confirmedPath, 50));
         root.recent = Playlist.read(cfg.RecentPaths);
         root.previousTarget = "";
+        root.plays = 0;
         root.confirmedPath = path;
         cfg.CurrentMedia = path;
         cfg.CurrentIndex = index;
@@ -654,12 +661,23 @@ WallpaperItem {
         }
     }
 
+    Loader {
+        id: powerPolicy
+        active: root.visibleMediaKind === "video" && (root.configuration.PauseCovered || root.configuration.PauseBattery)
+        source: "PowerPolicy.qml"
+        onLoaded: {
+            item.checkWindows = Qt.binding(() => root.configuration.PauseCovered);
+            item.checkBattery = Qt.binding(() => root.configuration.PauseBattery);
+        }
+    }
+
     WallpaperTransition {
         id: wallpaperMedia
 
         anchors.fill: parent
         z: 1
-        playbackEnabled: root.visible && !root.paused
+        videoOptions: root.configuration
+        playbackEnabled: root.visible && !root.paused && !powerPolicy.item?.suspended
         fillMode: root.configuration.FillMode
         transitionType: root.configuration.TransitionType
         transitionDuration: root.configuration.TransitionDuration

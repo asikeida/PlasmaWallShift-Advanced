@@ -20,6 +20,13 @@ Item {
     property var wallpaperConfiguration
     property string cfg_WallpaperPaths
     property bool cfg_IncludeImages
+    property int cfg_VideoSpeed
+    property int cfg_VideoVolume
+    property int cfg_VideoLoops
+    property int cfg_VideoStart
+    property int cfg_VideoLength
+    property bool cfg_PauseCovered
+    property bool cfg_PauseBattery
     property bool cfg_IncludeVideos
     property string cfg_RotationMode
     property int cfg_RotateSeconds
@@ -53,6 +60,13 @@ Item {
     property int videoCount: 0
     property var scanFolders: []
     property var zhText: ({
+        "Pause video on battery": "电池供电时暂停视频",
+        "Pause behind full-screen or maximized windows": "全屏或最大化窗口遮挡时暂停",
+        "Clip length (0 = full)": "片段秒数（0 为完整）",
+        "Start (s)": "起点（秒）",
+        "Plays per video": "每个视频播放次数",
+        "Volume (%)": "音量 (%)",
+        "Speed (%)": "速度 (%)",
         "%1 degrees": "%1 度",
         "%1 images": "%1 张图像",
         "%1 images, %2 videos": "%1 张图像，%2 个视频",
@@ -470,6 +484,70 @@ Item {
                     checked: cfg_IncludeVideos
                     onToggled: cfg_IncludeVideos = checked
                 }
+            }
+
+            QQC2.SpinBox {
+                visible: cfg_IncludeVideos
+                Kirigami.FormData.label: root.uiText("Speed (%)")
+                from: 25
+                to: 300
+                editable: true
+                value: cfg_VideoSpeed
+                onValueModified: cfg_VideoSpeed = value
+            }
+
+            QQC2.SpinBox {
+                visible: cfg_IncludeVideos
+                Kirigami.FormData.label: root.uiText("Volume (%)")
+                from: 0
+                to: 100
+                editable: true
+                value: cfg_VideoVolume
+                onValueModified: cfg_VideoVolume = value
+            }
+
+            QQC2.SpinBox {
+                visible: cfg_IncludeVideos
+                Kirigami.FormData.label: root.uiText("Plays per video")
+                from: 1
+                to: 100
+                editable: true
+                value: cfg_VideoLoops
+                onValueModified: cfg_VideoLoops = value
+            }
+
+            QQC2.SpinBox {
+                visible: cfg_IncludeVideos
+                Kirigami.FormData.label: root.uiText("Start (s)")
+                from: 0
+                to: 86400
+                editable: true
+                value: cfg_VideoStart
+                onValueModified: cfg_VideoStart = value
+            }
+
+            QQC2.SpinBox {
+                visible: cfg_IncludeVideos
+                Kirigami.FormData.label: root.uiText("Clip length (0 = full)")
+                from: 0
+                to: 86400
+                editable: true
+                value: cfg_VideoLength
+                onValueModified: cfg_VideoLength = value
+            }
+
+            QQC2.CheckBox {
+                visible: cfg_IncludeVideos
+                text: root.uiText("Pause behind full-screen or maximized windows")
+                checked: cfg_PauseCovered
+                onToggled: cfg_PauseCovered = checked
+            }
+
+            QQC2.CheckBox {
+                visible: cfg_IncludeVideos
+                text: root.uiText("Pause video on battery")
+                checked: cfg_PauseBattery
+                onToggled: cfg_PauseBattery = checked
             }
 
             QQC2.ComboBox {

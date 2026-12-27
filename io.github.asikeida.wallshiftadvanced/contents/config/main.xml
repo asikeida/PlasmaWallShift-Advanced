@@ -133,5 +133,12 @@
     <entry name="RecentPaths" type="String"><default>[]</default></entry>
     <entry name="FavoritePaths" type="String"><default>[]</default></entry>
     <entry name="CyclePaths" type="String"><default>[]</default></entry>
+    <entry name="VideoSpeed" type="Int"><default>100</default></entry>
+    <entry name="VideoVolume" type="Int"><default>0</default></entry>
+    <entry name="VideoLoops" type="Int"><default>1</default></entry>
+    <entry name="VideoStart" type="Int"><default>0</default></entry>
+    <entry name="VideoLength" type="Int"><default>0</default></entry>
+    <entry name="PauseCovered" type="Bool"><default>true</default></entry>
+    <entry name="PauseBattery" type="Bool"><default>false</default></entry>
   </group>
 </kcfg>
