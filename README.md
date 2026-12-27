@@ -2,20 +2,32 @@
 
 WallShift Advanced is a KDE Plasma 6 plugin for rotating local image and video wallpapers with editable animated transitions. It is an experimental fork of [PlasmaWallShift](https://github.com/luwisp/PlasmaWallShift).
 
+[简体中文说明](README.zh-CN.md)
+
+## 0.5.0 controls
+
+The desktop menu supports history, pause, favorites, copying the path and locating the file in Dolphin. History (up to 50 distinct paths), favorites and random-cycle paths are stored in Plasma configuration. File actions wait for a confirmed media selection.
+
+Run `wallshift --help` for commands. Try `wallshift current`, `wallshift previous --screen DP-1`, `wallshift pause`, or `wallshift resume`. The controller needs python-dbus, python-gobject and Plasma's workspace D-Bus QML module. The KDE Store package excludes companion tools. Use `wallshift sync /absolute/path.jpg` for a shared image, or `wallshift spread` to distribute different files across identical playlists. Panorama is opt-in per display for still images.
+
+Optional accent extraction changes the desktop-wide accent color. The optional executable hook at `~/.config/wallshift/on-change` receives the media path and display name. Both features default to off. Only enable hooks you trust.
+
+Run `make integration` for Qt, D-Bus and FFmpeg tests, and `make release-check` to validate the distributable archive.
+
 ## Features
 
 - Multiple local wallpaper folders, one folder per line.
 - Rotation order: name, modified time, or random non-repeating cycle.
 - Configurable rotation interval.
 - Plasma image positioning modes.
-- Animated transitions include fade, dissolve, wipe, wave, grow, outer, stripes, pixelate, iris bloom and portal.
+- Animated transitions include fade, dissolve, wipe, wave, grow, outer, stripes, pixelate, iris bloom, portal, liquid, ripple, glass, Gaussian blur, zoom blur, Voronoi, noise dissolve, chromatic aberration, slide and ink. Copy or import animation presets as JSON.
 - Linear, quadratic, cubic, quartic, quintic, sine, exponential, circular and custom cubic Bézier timing curves.
 - Interactive Bézier curve editor with overshoot support and live playback.
 - Per-effect controls for origin, softness, wave shape, stripe count, pixel size, iris opening and portal twist.
 - Centered, random, custom or global mouse-cursor origins for radial transitions. Cursor origin uses `kdotool` on KDE Wayland.
 - Configurable random-effect pool.
 - Double-buffered media loading and latest-request queuing during active transitions.
-- Opt-in experimental local MP4, M4V, WebM, MKV and MOV playback with muted audio, first-frame preloading and frozen-frame Shader transitions. Video scanning is disabled by default.
+- Opt-in experimental local MP4, M4V, WebM, MKV and MOV playback with adjustable speed, clip range, play count, optional audio (muted by default), window and battery pause controls, first-frame preloading and frozen-frame Shader transitions. Video scanning is disabled by default.
 - `wallshift-next` command for reliable KDE global-shortcut integration on Wayland.
 
 ![WallShift Advanced settings with the extended Bézier editor](screenshots/settings-en.png)
