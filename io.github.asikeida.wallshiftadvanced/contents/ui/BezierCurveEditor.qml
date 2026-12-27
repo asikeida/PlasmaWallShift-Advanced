@@ -46,8 +46,8 @@ ColumnLayout {
 
         var valid = current;
         var invalid = target;
-        for (var step = 0; step < 24; ++step) {
-            var middle = (valid + invalid) * 0.5;
+        for (let step = 0; step < 24; ++step) {
+            let middle = (valid + invalid) * 0.5;
             candidate[coordinate] = middle;
             if (EasingUtils.isValidCurve(candidate))
                 valid = middle;
@@ -101,23 +101,23 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 18
         onPaint: {
-            var ctx = getContext("2d");
+            let ctx = getContext("2d");
             ctx.reset();
             ctx.fillStyle = Kirigami.Theme.backgroundColor;
             ctx.fillRect(0, 0, width, height);
             ctx.lineWidth = 1;
             ctx.strokeStyle = Kirigami.Theme.disabledTextColor;
-            for (var i = 0; i <= 6; ++i) {
-                var gridValueX = chart.minimumX + i * 0.5;
-                var gridX = root.chartX(gridValueX);
+            for (let i = 0; i <= 6; ++i) {
+                let gridValueX = chart.minimumX + i * 0.5;
+                let gridX = root.chartX(gridValueX);
                 ctx.beginPath();
                 ctx.moveTo(gridX, plotTop);
                 ctx.lineTo(gridX, plotTop + plotSize);
                 ctx.stroke();
             }
-            for (var j = 0; j <= 6; ++j) {
-                var gridValueY = chart.minimumY + j * 0.5;
-                var gridY = root.chartY(gridValueY);
+            for (let j = 0; j <= 6; ++j) {
+                let gridValueY = chart.minimumY + j * 0.5;
+                let gridY = root.chartY(gridValueY);
                 ctx.beginPath();
                 ctx.moveTo(plotLeft, gridY);
                 ctx.lineTo(plotLeft + plotSize, gridY);
@@ -132,10 +132,10 @@ ColumnLayout {
             ctx.moveTo(plotLeft, root.chartY(0));
             ctx.lineTo(plotLeft + plotSize, root.chartY(0));
             ctx.stroke();
-            var x1 = root.curve[0];
-            var y1 = root.curve[1];
-            var x2 = root.curve[2];
-            var y2 = root.curve[3];
+            let x1 = root.curve[0];
+            let y1 = root.curve[1];
+            let x2 = root.curve[2];
+            let y2 = root.curve[3];
             ctx.strokeStyle = Kirigami.Theme.disabledTextColor;
             ctx.beginPath();
             ctx.moveTo(root.chartX(0), root.chartY(0));
@@ -146,10 +146,10 @@ ColumnLayout {
             ctx.lineWidth = 3;
             ctx.strokeStyle = Kirigami.Theme.highlightColor;
             ctx.beginPath();
-            for (var step = 0; step <= 80; ++step) {
-                var t = step / 80;
-                var x = EasingUtils.cubic(0, x1, x2, 1, t);
-                var y = EasingUtils.cubic(0, y1, y2, 1, t);
+            for (let step = 0; step <= 80; ++step) {
+                let t = step / 80;
+                let x = EasingUtils.cubic(0, x1, x2, 1, t);
+                let y = EasingUtils.cubic(0, y1, y2, 1, t);
                 if (step === 0)
                     ctx.moveTo(root.chartX(x), root.chartY(y));
                 else
@@ -162,7 +162,7 @@ ColumnLayout {
             ctx.fillStyle = Kirigami.Theme.textColor;
             ctx.fillText("P1", root.chartX(x1) + 9, root.chartY(y1) - 8);
             ctx.fillText("P2", root.chartX(x2) + 9, root.chartY(y2) - 8);
-            var previewY = EasingUtils.valueAtTime(root.curve, root.previewTime);
+            let previewY = EasingUtils.valueAtTime(root.curve, root.previewTime);
             ctx.beginPath();
             ctx.arc(root.chartX(root.previewTime), root.chartY(previewY), 5, 0, Math.PI * 2);
             ctx.fillStyle = Kirigami.Theme.positiveTextColor;
@@ -188,9 +188,9 @@ ColumnLayout {
             property int hoveredPoint: -1
 
             function nearestPoint(x, y) {
-                var firstDistance = Math.hypot(x - root.chartX(root.curve[0]), y - root.chartY(root.curve[1]));
-                var secondDistance = Math.hypot(x - root.chartX(root.curve[2]), y - root.chartY(root.curve[3]));
-                var threshold = 24;
+                let firstDistance = Math.hypot(x - root.chartX(root.curve[0]), y - root.chartY(root.curve[1]));
+                let secondDistance = Math.hypot(x - root.chartX(root.curve[2]), y - root.chartY(root.curve[3]));
+                let threshold = 24;
                 if (Math.min(firstDistance, secondDistance) > threshold)
                     return -1;
 
@@ -201,8 +201,8 @@ ColumnLayout {
                 if (activePoint < 0)
                     return ;
 
-                var x = chart.minimumX + (mouse.x - chart.plotLeft) / chart.plotSize * (chart.maximumX - chart.minimumX);
-                var y = chart.maximumY - (mouse.y - chart.plotTop) / chart.plotSize * (chart.maximumY - chart.minimumY);
+                let x = chart.minimumX + (mouse.x - chart.plotLeft) / chart.plotSize * (chart.maximumX - chart.minimumX);
+                let y = chart.maximumY - (mouse.y - chart.plotTop) / chart.plotSize * (chart.maximumY - chart.minimumY);
                 root.curvePoint(activePoint, x, y);
             }
 
