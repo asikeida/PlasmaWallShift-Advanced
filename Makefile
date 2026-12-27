@@ -18,7 +18,7 @@ SHADERS := crossfade simple wipe wave grow outer stripes pixelate iris portal ad
 PO := po/zh_CN/io.github.asikeida.wallshiftadvanced.po
 MO := $(PLUGIN)/contents/locale/zh_CN/LC_MESSAGES/plasma_wallpaper_io.github.asikeida.wallshiftadvanced.mo
 
-.PHONY: all shaders translations check dist release-check install upgrade clean
+.PHONY: integration test all shaders translations check dist release-check install upgrade clean
 
 all: shaders translations
 
@@ -31,7 +31,15 @@ shaders:
 translations:
 	msgfmt --check --check-format -o $(MO) $(PO)
 
-check: all
+integration: test
+	QT_NO_XDG_DESKTOP_PORTAL=1 dbus-run-session -- python tests/runtime.py
+	timeout 25 sh tests/media.sh
+
+test:
+	QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_playlist.qml
+	sh tests/control.sh
+
+check: all test
 	$(QMLLINT) $(QMLLINT_FLAGS) $(PLUGIN)/contents/ui/*.qml
 	sh -n $(HELPER)
 	systemd-analyze --user verify $(SYSTEMD_UNIT)
