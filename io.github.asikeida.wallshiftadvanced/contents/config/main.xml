@@ -130,5 +130,6 @@
       <label>Current wallpaper index</label>
       <default>-1</default>
     </entry>
+    <entry name="CyclePaths" type="String"><default>[]</default></entry>
   </group>
 </kcfg>

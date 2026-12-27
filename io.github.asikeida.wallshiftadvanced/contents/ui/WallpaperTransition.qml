@@ -35,6 +35,7 @@ Item {
     readonly property string currentKind: s.currentEntry ? String(s.currentEntry.kind || "image") : "none"
     readonly property string currentPath: _entryKey(s.currentEntry)
 
+    readonly property bool busy: s.running || !!s.queuedEntry
     signal imageReady()
     signal imageError()
     signal mediaError(string path, string reason)

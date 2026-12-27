@@ -117,7 +117,7 @@ Item {
         "Stripe count:": "条纹数量：",
         "Stripes": "条纹",
         "Switch every:": "切换间隔：",
-        "Video audio is disabled. Videos play once, then advance.": "视频音频已禁用。视频播放一次后自动切换。",
+
         "Tiled": "平铺",
         "Transition:": "动画：",
         "Wave": "波浪",
@@ -220,7 +220,7 @@ Item {
     function syncFolderModel() {
         folderList.clear();
         var paths = root.folderPaths();
-        for (var i = 0; i < paths.length; i++) {
+        for (let i = 0; i < paths.length; i++) {
             folderList.append({
                 "path": paths[i],
                 "name": root.folderName(paths[i])
@@ -231,7 +231,7 @@ Item {
 
     function writeFolderPathsFromModel() {
         var paths = [];
-        for (var i = 0; i < folderList.count; i++) {
+        for (let i = 0; i < folderList.count; i++) {
             paths.push(folderList.get(i).path);
         }
         cfg_WallpaperPaths = paths.join("\n");
@@ -279,21 +279,21 @@ Item {
         };
         var folders = root.scanFolders.slice();
         var addedFolder = false;
-        for (var f = 0; f < folders.length; f++) {
+        for (let f = 0; f < folders.length; f++) {
             folderSeen[folders[f]] = true;
         }
-        for (var i = 0; i < folderModels.count; i++) {
-            var model = folderModels.objectAt(i);
+        for (let i = 0; i < folderModels.count; i++) {
+            let model = folderModels.objectAt(i);
             if (!model)
                 continue;
 
-            for (var j = 0; j < model.count; j++) {
-                var path = root.fileUrlToPath(model.get(j, "filePath"));
+            for (let j = 0; j < model.count; j++) {
+                let path = root.fileUrlToPath(model.get(j, "filePath"));
                 if (!path || seen[path])
                     continue;
 
                 if (model.get(j, "fileIsDir")) {
-                    if (!folderSeen[path]) {
+                    if (!folderSeen[path] && folders.length < 1024 && path.split("/").length < 48) {
                         folderSeen[path] = true;
                         folders.push(path);
                         addedFolder = true;
@@ -323,7 +323,7 @@ Item {
         previewImages.clear();
         var images = 0;
         var videos = 0;
-        for (var k = 0; k < found.length; k++) {
+        for (let k = 0; k < found.length; k++) {
             previewImages.append(found[k]);
             if (found[k].kind === "video")
                 videos += 1;
@@ -338,7 +338,7 @@ Item {
     }
 
     function setComboToValue(combo, value) {
-        for (var i = 0; i < combo.model.length; i++) {
+        for (let i = 0; i < combo.model.length; i++) {
             if (combo.model[i].value === value || combo.model[i].fillMode === value) {
                 combo.currentIndex = i;
                 break;
@@ -470,14 +470,6 @@ Item {
                     checked: cfg_IncludeVideos
                     onToggled: cfg_IncludeVideos = checked
                 }
-            }
-
-            QQC2.Label {
-                Kirigami.FormData.label: ""
-                visible: cfg_IncludeVideos
-                color: Kirigami.Theme.disabledTextColor
-                text: root.uiText("Video audio is disabled. Videos play once, then advance.")
-                wrapMode: Text.WordWrap
             }
 
             QQC2.ComboBox {

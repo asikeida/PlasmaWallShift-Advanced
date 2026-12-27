@@ -4,6 +4,7 @@
 
 import Qt.labs.folderlistmodel
 import QtCore
+import "Playlist.js" as Playlist
 import QtQuick
 import QtQuick.Window
 import "MediaUtils.js" as MediaUtils
@@ -15,7 +16,12 @@ WallpaperItem {
     id: root
 
     property var mediaItems: []
-    property var randomQueue: []
+    property bool mediaLoading: false
+    property string confirmedPath: ""
+    property string trashTarget: ""
+    readonly property bool settled: !mediaLoading && !!confirmedPath && confirmedPath === visibleMedia
+        && !wallpaperMedia.busy && !cursorLookupRunning && !trashTarget
+        && confirmedPath === wallpaperMedia.currentPath && visibleMediaIndex >= 0
     property var scanFolders: []
     property string visibleMedia: root.configuration.CurrentMedia || root.configuration.CurrentImage
     property var failedMediaPaths: ({})
@@ -27,6 +33,7 @@ WallpaperItem {
     readonly property string visibleMediaKind: visibleMediaIndex >= 0 ? root.mediaItems[visibleMediaIndex].kind : "none"
     readonly property string cursorLookupCommand: "kdotool getmouselocation --shell"
     property var zhText: ({
+        "Trash failed": "移到回收站失败",
         "Move to Trash": "移到回收站",
         "Next Wallpaper": "下一张壁纸",
         "No playable media": "没有可播放的媒体",
@@ -81,7 +88,6 @@ WallpaperItem {
 
     function resetScanFolders() {
         root.scanFolders = root.folderPaths();
-        root.randomQueue = [];
         root.failedMediaPaths = {};
         root.statusText = "";
         rebuildTimer.restart();
@@ -112,8 +118,8 @@ WallpaperItem {
         if (folderModels.count !== root.scanFolders.length)
             return false;
 
-        for (var i = 0; i < folderModels.count; i++) {
-            var model = folderModels.objectAt(i);
+        for (let i = 0; i < folderModels.count; i++) {
+            let model = folderModels.objectAt(i);
             if (!model || model.status === FolderListModel.Null || model.status === FolderListModel.Loading)
                 return false;
         }
@@ -131,21 +137,21 @@ WallpaperItem {
         };
         var folders = root.scanFolders.slice();
         var addedFolder = false;
-        for (var f = 0; f < folders.length; f++) {
+        for (let f = 0; f < folders.length; f++) {
             folderSeen[folders[f]] = true;
         }
-        for (var i = 0; i < folderModels.count; i++) {
-            var model = folderModels.objectAt(i);
+        for (let i = 0; i < folderModels.count; i++) {
+            let model = folderModels.objectAt(i);
             if (!model)
                 continue;
 
-            for (var j = 0; j < model.count; j++) {
-                var path = root.normalizePath(model.get(j, "filePath"));
+            for (let j = 0; j < model.count; j++) {
+                let path = root.normalizePath(model.get(j, "filePath"));
                 if (!path || seen[path])
                     continue;
 
                 if (model.get(j, "fileIsDir")) {
-                    if (!folderSeen[path]) {
+                    if (!folderSeen[path] && folders.length < 1024 && path.split("/").length < 48) {
                         folderSeen[path] = true;
                         folders.push(path);
                         addedFolder = true;
@@ -176,27 +182,24 @@ WallpaperItem {
             found.sort(function(a, b) {
             return a.name.localeCompare(b.name) || a.path.localeCompare(b.path);
         });
-        var previousVisible = root.visibleMedia;
         root.mediaItems = found;
-        root.randomQueue = [];
-        root.failedMediaPaths = {};
-        var visibleIndex = root.indexOfMedia(previousVisible);
-        if (visibleIndex >= 0) {
-            if (!wallpaperMedia.currentPath) {
-                root.showMedia(visibleIndex, true);
-                return;
-            }
-            root.configuration.CurrentMedia = previousVisible;
-            root.configuration.CurrentIndex = visibleIndex;
-            root.configuration.writeConfig();
-            return ;
+        const failed = {};
+        for (const entry of found) {
+            if (root.failedMediaPaths[entry.path] === entry.modified)
+                failed[entry.path] = entry.modified;
         }
+        root.failedMediaPaths = failed;
+        if (root.indexOfMedia(root.visibleMedia) >= 0 && wallpaperMedia.currentPath && (root.confirmedPath || wallpaperMedia.busy) && !root.statusText)
+            return;
+        root.cancelCursorLookup();
         root.showConfiguredOrFirstMedia();
     }
 
     function showConfiguredOrFirstMedia() {
         if (root.mediaItems.length === 0) {
+            root.confirmedPath = "";
             root.visibleMedia = "";
+            root.configuration.CurrentImage = "";
             root.configuration.CurrentMedia = "";
             root.configuration.CurrentIndex = -1;
             root.configuration.writeConfig();
@@ -213,7 +216,7 @@ WallpaperItem {
     }
 
     function indexOfMedia(path) {
-        for (var i = 0; i < root.mediaItems.length; i++) {
+        for (let i = 0; i < root.mediaItems.length; i++) {
             if (root.mediaItems[i].path === path)
                 return i;
 
@@ -221,42 +224,19 @@ WallpaperItem {
         return -1;
     }
 
-    function shuffle(values) {
-        var copy = values.slice();
-        for (var i = copy.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1));
-            var tmp = copy[i];
-            copy[i] = copy[j];
-            copy[j] = tmp;
-        }
-        return copy;
+    function playablePaths() {
+        return root.mediaItems.filter(e => root.failedMediaPaths[e.path] === undefined).map(e => e.path);
     }
 
     function nextIndex() {
-        if (root.mediaItems.length === 0)
+        if (!root.mediaItems.length)
             return -1;
-
-        if (String(root.configuration.RotationMode || "") === "random") {
-            if (root.randomQueue.length === 0) {
-                var indices = [];
-                for (var i = 0; i < root.mediaItems.length; i++) {
-                    if (!root.failedMediaPaths[root.mediaItems[i].path])
-                        indices.push(i);
-                }
-                root.randomQueue = root.shuffle(indices);
-            }
-            var currentIndex = root.indexOfMedia(root.visibleMedia);
-            var next = root.randomQueue.shift();
-            if (root.randomQueue.length > 0 && next === currentIndex) {
-                root.randomQueue.push(next);
-                next = root.randomQueue.shift();
-            }
-            return next === undefined ? -1 : next;
-        }
+        if (root.configuration.RotationMode === "random")
+            return root.indexOfMedia(Playlist.pick(root.playablePaths(), Playlist.read(root.configuration.CyclePaths), root.visibleMedia));
         var start = Math.max(0, root.indexOfMedia(root.visibleMedia));
-        for (var offset = 1; offset <= root.mediaItems.length; ++offset) {
-            var candidate = (start + offset) % root.mediaItems.length;
-            if (!root.failedMediaPaths[root.mediaItems[candidate].path])
+        for (let offset = 1; offset <= root.mediaItems.length; ++offset) {
+            let candidate = (start + offset) % root.mediaItems.length;
+            if (root.failedMediaPaths[root.mediaItems[candidate].path] === undefined)
                 return candidate;
         }
         return -1;
@@ -338,12 +318,8 @@ WallpaperItem {
 
         var entry = root.mediaItems[index];
         var path = entry.path;
+        root.mediaLoading = immediate || !wallpaperMedia.currentPath;
         root.visibleMedia = path;
-        root.configuration.CurrentMedia = path;
-        if (entry.kind === "image")
-            root.configuration.CurrentImage = path;
-        root.configuration.CurrentIndex = index;
-        root.configuration.writeConfig();
         root.updateSourceSize();
         var useCursor = !immediate && root.transitionUsesOrigin() && String(root.configuration.OriginMode || "") === "cursor";
         if (useCursor) {
@@ -360,6 +336,8 @@ WallpaperItem {
     }
 
     function advanceAfterPlayback() {
+        if (root.visibleMedia !== wallpaperMedia.currentPath)
+            return;
         var index = root.nextIndex();
         if (index < 0)
             return;
@@ -370,59 +348,47 @@ WallpaperItem {
             root.showMedia(index, false);
     }
 
+    function commitMedia() {
+        const path = wallpaperMedia.currentPath;
+        const index = root.indexOfMedia(path);
+        if (index < 0)
+            return;
+        root.mediaLoading = false;
+        root.statusText = "";
+        const cfg = root.configuration;
+        root.confirmedPath = path;
+        cfg.CurrentMedia = path;
+        cfg.CurrentIndex = index;
+        if (root.mediaItems[index].kind === "image")
+            cfg.CurrentImage = path;
+        if (cfg.RotationMode === "random")
+            cfg.CyclePaths = JSON.stringify(Playlist.mark(root.playablePaths(), Playlist.read(cfg.CyclePaths), path));
+        cfg.writeConfig();
+        if (rotateTimer.running)
+            rotateTimer.restart();
+    }
+
     function trashCurrentMedia() {
-        if (!root.visibleMedia)
-            return ;
-
-        var trashPath = root.visibleMedia;
-        var currentIndex = root.indexOfMedia(trashPath);
-        var remaining = [];
-        for (var i = 0; i < root.mediaItems.length; i++) {
-            if (root.mediaItems[i].path !== trashPath)
-                remaining.push(root.mediaItems[i]);
-
-        }
-        root.mediaItems = remaining;
-        root.randomQueue = [];
-        if (root.mediaItems.length === 0) {
-            root.visibleMedia = "";
-            root.configuration.CurrentMedia = "";
-            root.configuration.CurrentIndex = -1;
-            root.configuration.writeConfig();
-            wallpaperMedia.setMedia(null, true);
-        } else {
-            if (currentIndex < 0 || currentIndex >= root.mediaItems.length)
-                currentIndex = 0;
-
-            root.showMedia(currentIndex, false);
-        }
-        executable.connectSource("gio trash " + root.shellQuote(trashPath));
+        if (!root.settled)
+            return;
+        root.trashTarget = root.confirmedPath;
+        executable.connectSource("gio trash -- " + root.shellQuote(root.trashTarget));
     }
 
     function handleMediaError(path, reason) {
-        var failed = {};
-        var count = 0;
-        for (var existingPath in root.failedMediaPaths) {
-            if (root.failedMediaPaths[existingPath]) {
-                failed[existingPath] = true;
-                count += 1;
-            }
-        }
-        if (path && !failed[path]) {
-            failed[path] = true;
-            count += 1;
-        }
-        root.failedMediaPaths = failed;
-        root.randomQueue = [];
-        if (count >= root.mediaItems.length) {
+        const index = root.indexOfMedia(path);
+        if (index < 0)
+            return;
+        root.mediaLoading = false;
+        root.failedMediaPaths[path] = root.mediaItems[index].modified;
+        if (!root.playablePaths().length) {
+            root.confirmedPath = "";
             root.statusText = root.uiText("No playable media") + "\n" + reason;
             return;
         }
-        if (path && path !== root.visibleMedia)
-            return;
-
         Qt.callLater(function() {
-            root.rotateNext(true);
+            if (path === root.visibleMedia)
+                root.rotateNext(true);
         });
     }
 
@@ -440,13 +406,13 @@ WallpaperItem {
         PlasmaCore.Action {
             text: root.uiText("Open Current Media")
             icon.name: "document-open"
-            enabled: root.visibleMedia.length > 0
-            onTriggered: Qt.openUrlExternally(root.pathToUrl(root.visibleMedia))
+            enabled: root.settled
+            onTriggered: Qt.openUrlExternally(root.pathToUrl(root.confirmedPath))
         },
         PlasmaCore.Action {
             text: root.uiText("Move to Trash")
             icon.name: "user-trash"
-            enabled: root.visibleMedia.length > 0
+            enabled: root.settled
             onTriggered: root.trashCurrentMedia()
         }
     ]
@@ -464,7 +430,7 @@ WallpaperItem {
 
         interval: Math.max(1, root.configuration.RotateSeconds || 1800) * 1000
         repeat: true
-        running: root.mediaItems.length > 1 && root.visibleMediaKind !== "video"
+        running: root.settled && root.mediaItems.length > 1 && root.visibleMediaKind !== "video"
         onTriggered: root.rotateNext(false)
     }
 
@@ -476,7 +442,7 @@ WallpaperItem {
         onTriggered: {
             cursorExecutable.disconnectSource(root.cursorLookupCommand);
             root.cursorLookupRunning = false;
-            var pendingEntry = root.pendingCursorEntry;
+            let pendingEntry = root.pendingCursorEntry;
             root.pendingCursorEntry = null;
             if (!pendingEntry)
                 return ;
@@ -518,7 +484,7 @@ WallpaperItem {
         function onFillModeChanged() {
             root.updateSourceSize();
             if (root.visibleMediaIndex >= 0)
-                wallpaperMedia.setMedia(root.mediaItems[root.visibleMediaIndex], true);
+                root.showMedia(root.visibleMediaIndex, true);
 
         }
 
@@ -531,10 +497,10 @@ WallpaperItem {
         }
 
         function onRotateSecondsChanged() {
-            rotateTimer.restart();
+            if (rotateTimer.running) rotateTimer.restart();
         }
 
-        target: root.configuration
+        target: root.configuration as QtObject
     }
 
     FolderListModel {
@@ -574,9 +540,13 @@ WallpaperItem {
 
         engine: "executable"
         connectedSources: []
-        onNewData: function(source) {
+        onNewData: function(source, data) {
             executable.disconnectSource(source);
-            root.resetScanFolders();
+            root.trashTarget = "";
+            if (data["exit code"] === 0 && data["exit status"] === 0)
+                root.resetScanFolders();
+            else
+                root.statusText = root.uiText("Trash failed") + " " + (data.stderr || "");
         }
     }
 
@@ -589,12 +559,12 @@ WallpaperItem {
             cursorExecutable.disconnectSource(source);
             root.cursorLookupRunning = false;
             cursorLookupTimeout.stop();
-            var pendingEntry = root.pendingCursorEntry;
+            let pendingEntry = root.pendingCursorEntry;
             root.pendingCursorEntry = null;
             if (!pendingEntry)
                 return ;
 
-            var mode = String(root.configuration.OriginMode || "");
+            let mode = String(root.configuration.OriginMode || "");
             wallpaperMedia.transitionOrigin = mode === "cursor" ? root.normalizedCursorOrigin(data && data["stdout"] ? data["stdout"] : "") : root.configuredTransitionOrigin();
             wallpaperMedia.setMedia(pendingEntry, false);
         }
@@ -628,7 +598,7 @@ WallpaperItem {
         onMediaError: function(path, reason) {
             root.handleMediaError(path, reason);
         }
-        onImageReady: root.statusText = ""
+        onImageReady: root.commitMedia()
         onPlaybackEnded: root.advanceAfterPlayback()
     }
 
