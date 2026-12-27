@@ -1,0 +1,76 @@
+#!/usr/bin/python
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""One-shot controller for WallShift Advanced. No persistent daemon required."""
+import argparse
+import sys
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+SERVICE = 'org.asikeida.WallShift'
+PATH = '/org/asikeida/WallShift'
+COMMANDS = ('next', 'previous', 'pause', 'resume', 'current', 'random',
+            'reload', 'favorite', 'history', 'favorites', 'show', 'sync', 'spread')
+
+
+class Controller(dbus.service.Object):
+    def __init__(self, bus, args, loop):
+        super().__init__(bus, PATH)
+        self.args = args
+        self.loop = loop
+        self.received = False
+        self.failed = False
+
+    @dbus.service.signal(SERVICE, signature='sss')
+    def Command(self, action, screen, value):
+        pass
+
+    @dbus.service.method(SERVICE, in_signature='ss', out_signature='')
+    def Reply(self, screen, value):
+        if not self.received:
+            GLib.timeout_add(90, self.loop.quit)
+        self.received = True
+        if value == "missing":
+            self.failed = True
+            print(f"{screen}: file is outside the active playlist", file=sys.stderr)
+        if self.args.action in ('current', 'history', 'favorites'):
+            print(f'{screen}\t{value}')
+
+    def send(self):
+        self.Command(self.args.action, self.args.screen, self.args.value)
+        GLib.timeout_add(800, self.loop.quit)
+        return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=COMMANDS)
+    parser.add_argument('value', nargs='?', default='', help='absolute wallpaper path for show/sync')
+    parser.add_argument('--screen', default='all', help='output name, e.g. DP-1')
+    args = parser.parse_args()
+    if args.action in ('show', 'sync') and not args.value.startswith('/'):
+        parser.error('show/sync requires an absolute path from the configured folders')
+    if args.action == "spread":
+        import secrets
+        args.value = str(secrets.randbelow(1000000))
+    DBusGMainLoop(set_as_default=True)
+    loop = GLib.MainLoop()
+    bus = dbus.SessionBus()
+    obj = Controller(bus, args, loop)
+    def activated(name):
+        if name == SERVICE:
+            GLib.timeout_add(25, obj.send)
+    bus.add_signal_receiver(activated, "NameAcquired", "org.freedesktop.DBus")
+    _owner = dbus.service.BusName(SERVICE, bus=bus, do_not_queue=False)
+    GLib.timeout_add(4000, loop.quit)
+    loop.run()
+    if obj.failed:
+        sys.exit(2)
+    if not obj.received:
+        sys.exit('No matching WallShift instance replied')
+
+
+if __name__ == '__main__':
+    main()

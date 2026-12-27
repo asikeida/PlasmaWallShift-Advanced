@@ -5,7 +5,7 @@ pkgdesc='KDE Plasma 6 image and video wallpaper rotation with editable animated 
 arch=('any')
 url='https://github.com/asikeida/PlasmaWallShift-Advanced'
 license=('GPL-3.0-or-later')
-depends=('glib2' 'plasma-workspace' 'qt6-declarative' 'qt6-multimedia')
+depends=('python-dbus' 'python-gobject' 'glib2' 'plasma-workspace' 'qt6-declarative' 'qt6-multimedia')
 optdepends=('ffmpegthumbs: show cached video thumbnails in the settings page'
             'kdotool: use the global cursor as the radial transition origin')
 makedepends=('qt6-shadertools')
@@ -19,6 +19,7 @@ package() {
   cp -a "$startdir/io.github.asikeida.wallshiftadvanced" \
     "$pkgdir/usr/share/plasma/wallpapers/io.github.asikeida.wallshiftadvanced"
 
+  install -Dm755 "$startdir/tools/wallshift" "$pkgdir/usr/bin/wallshift"
   install -Dm755 "$startdir/tools/wallshift-next" \
     "$pkgdir/usr/bin/wallshift-next"
   install -d "$pkgdir/usr/share/kwin/scripts"

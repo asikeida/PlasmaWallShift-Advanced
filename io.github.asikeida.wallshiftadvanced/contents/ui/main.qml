@@ -437,6 +437,48 @@ WallpaperItem {
         root.updateSourceSize();
         root.resetScanFolders();
     }
+    function control(action, value) {
+        switch (action) {
+        case "current": return root.confirmedPath;
+        case "history": return JSON.stringify(root.recent);
+        case "favorites": return JSON.stringify(root.favorites);
+        case "next": root.rotateNext(false); break;
+        case "previous": if (root.settled) root.previous(); break;
+        case "pause": root.paused = true; break;
+        case "resume": root.paused = false; break;
+        case "favorite": if (root.settled) root.toggleFavorite(); break;
+        case "reload": root.resetScanFolders(); break;
+        case "random":
+            root.showMedia(root.indexOfMedia(Playlist.pick(root.playablePaths(), [], root.visibleMedia)), false);
+            break;
+        case "spread": {
+            const screens = Qt.application.screens.map(s => s.name).sort();
+            const paths = root.playablePaths().sort();
+            if (paths.length) {
+                const index = (Math.max(0, screens.indexOf(root.Screen.name)) + Number(value || 0)) % paths.length;
+                root.showMedia(root.indexOfMedia(paths[index]), false);
+            }
+            break;
+        }
+        case "show":
+        case "sync":
+            if (root.indexOfMedia(value) < 0)
+                return "missing";
+            root.showMedia(root.indexOfMedia(value), false);
+            break;
+        }
+        return "";
+    }
+
+    Loader {
+        id: controlLoader
+        source: "ControlBus.qml"
+        onLoaded: {
+            item.outputName = Qt.binding(() => root.Screen.name);
+            item.dispatch = root.control;
+        }
+    }
+
     function nextFavorite() {
         const list = root.favorites.filter(p => root.indexOfMedia(p) >= 0 && root.failedMediaPaths[p] === undefined);
         if (list.length)
@@ -677,7 +719,7 @@ WallpaperItem {
         anchors.fill: parent
         z: 1
         videoOptions: root.configuration
-        playbackEnabled: root.visible && !root.paused && !powerPolicy.item?.suspended
+        playbackEnabled: root.visible && !root.paused && !powerPolicy.item?.suspended && !controlLoader.item?.locked
         fillMode: root.configuration.FillMode
         transitionType: root.configuration.TransitionType
         transitionDuration: root.configuration.TransitionDuration

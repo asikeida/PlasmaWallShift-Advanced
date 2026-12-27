@@ -8,6 +8,11 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
     exit 1
 fi
 
+controller="$(dirname "$0")/wallshift"
+if [ -x "$controller" ] && "$controller" next; then
+    exit 0
+fi
+
 umask 077
-rm -f "$XDG_RUNTIME_DIR"/wallshift-advanced-next-*
+find "$XDG_RUNTIME_DIR" -maxdepth 1 -type f -name "wallshift-advanced-next-*" -mmin +2 -delete
 : > "$XDG_RUNTIME_DIR/wallshift-advanced-next-$$-$(date +%s%N)"

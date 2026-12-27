@@ -57,6 +57,7 @@ release-check: dist
 
 install:
 	kpackagetool6 --type Plasma/Wallpaper --install $(PLUGIN)
+	install -Dm755 tools/wallshift $(USER_BIN)/wallshift
 	install -Dm755 $(HELPER) $(USER_BIN)/wallshift-next
 	install -Dm644 $(SYSTEMD_UNIT) $(USER_SYSTEMD)/wallshift-next.service
 	kpackagetool6 --type KWin/Script --install $(KWIN_SCRIPT)
@@ -66,6 +67,7 @@ install:
 
 upgrade:
 	kpackagetool6 --type Plasma/Wallpaper --upgrade $(PLUGIN)
+	install -Dm755 tools/wallshift $(USER_BIN)/wallshift
 	install -Dm755 $(HELPER) $(USER_BIN)/wallshift-next
 	install -Dm644 $(SYSTEMD_UNIT) $(USER_SYSTEMD)/wallshift-next.service
 	@if ! kpackagetool6 --type KWin/Script --upgrade $(KWIN_SCRIPT); then \

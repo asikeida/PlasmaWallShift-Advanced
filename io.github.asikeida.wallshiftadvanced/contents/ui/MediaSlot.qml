@@ -89,13 +89,30 @@ Item {
         property bool failed: false
     }
 
+    readonly property rect viewport: {
+        if (!root.videoOptions?.Panorama || Qt.application.screens.length < 2)
+            return Qt.rect(0, 0, root.width, root.height);
+        const screens = Qt.application.screens;
+        const left = Math.min(...screens.map(s => s.virtualX));
+        const top = Math.min(...screens.map(s => s.virtualY));
+        const right = Math.max(...screens.map(s => s.virtualX + s.width));
+        const bottom = Math.max(...screens.map(s => s.virtualY + s.height));
+        return Qt.rect(left - root.Screen.virtualX, top - root.Screen.virtualY, right - left, bottom - top);
+    }
+    clip: !!root.videoOptions?.Panorama
+
     Image {
         id: image
 
-        anchors.fill: parent
+        x: root.viewport.x
+        y: root.viewport.y
+        width: root.viewport.width
+        height: root.viewport.height
         visible: mediaState.mediaKind === "image"
         fillMode: root.fillMode
-        sourceSize: root.sourceSize
+        sourceSize: root.videoOptions?.Panorama
+            ? Qt.size(width * root.Screen.devicePixelRatio, height * root.Screen.devicePixelRatio)
+            : root.sourceSize
         asynchronous: true
         cache: false
         autoTransform: true
