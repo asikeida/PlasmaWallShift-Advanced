@@ -6,6 +6,7 @@ import "EasingUtils.js" as EasingUtils
 import "MediaUtils.js" as MediaUtils
 import Qt.labs.folderlistmodel
 import QtCore
+import "Presets.js" as Presets
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Dialogs
@@ -16,6 +17,7 @@ import org.kde.kquickcontrols as KQC2
 Item {
     id: root
 
+    property string cfg_SavedPreset
     property var configDialog
     property var wallpaperConfiguration
     property string cfg_WallpaperPaths
@@ -65,6 +67,13 @@ Item {
     property var zhText: ({
         "Span images across displays": "静态图片跨显示器平铺（全景）",
         "Run ~/.config/wallshift/on-change": "切换后运行 ~/.config/wallshift/on-change",
+        "Invalid preset": "无效预设",
+        "Import": "导入",
+        "Paste preset JSON": "粘贴预设 JSON",
+        "Copy JSON": "复制 JSON",
+        "Restore": "恢复",
+        "Save preset": "保存预设",
+        "Animation preset": "动画预设",
         "Use image accent color (plasma-apply-colorscheme)": "使用图片强调色（需 plasma-apply-colorscheme）",
         "Pause video on battery": "电池供电时暂停视频",
         "Pause behind full-screen or maximized windows": "全屏或最大化窗口遮挡时暂停",
@@ -171,6 +180,13 @@ Item {
 
         }
         return translated;
+    }
+
+    function applyPreset(text) {
+        presetError.visible = !Presets.apply(root, text);
+        root.setComboToValue(transitionTypeCombo, cfg_TransitionType);
+        root.setComboToValue(easingCombo, cfg_EasingMode);
+        root.setComboToValue(originModeCombo, cfg_OriginMode);
     }
 
     function mediaCountText() {
@@ -789,6 +805,47 @@ Item {
                     onValueModified: cfg_TransitionDuration = value
                 }
 
+            }
+
+            RowLayout {
+                Kirigami.FormData.label: root.uiText("Animation preset")
+                QQC2.Button {
+                    text: root.uiText("Save preset")
+                    onClicked: root.cfg_SavedPreset = Presets.encode(root)
+                }
+                QQC2.Button {
+                    text: root.uiText("Restore")
+                    enabled: !!root.cfg_SavedPreset
+                    onClicked: root.applyPreset(root.cfg_SavedPreset)
+                }
+                QQC2.Button {
+                    text: root.uiText("Copy JSON")
+                    onClicked: {
+                        presetInput.text = Presets.encode(root);
+                        presetInput.selectAll();
+                        presetInput.copy();
+                    }
+                }
+            }
+
+            RowLayout {
+                QQC2.TextField {
+                    id: presetInput
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+                    placeholderText: root.uiText("Paste preset JSON")
+                    maximumLength: 8192
+                    selectByMouse: true
+                }
+                QQC2.Button {
+                    text: root.uiText("Import")
+                    onClicked: root.applyPreset(presetInput.text)
+                }
+                QQC2.Label {
+                    id: presetError
+                    visible: false
+                    text: root.uiText("Invalid preset")
+                    color: Kirigami.Theme.negativeTextColor
+                }
             }
 
             QQC2.ComboBox {
