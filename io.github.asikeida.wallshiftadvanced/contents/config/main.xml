@@ -140,6 +140,8 @@
     <entry name="VideoLength" type="Int"><default>0</default></entry>
     <entry name="PauseCovered" type="Bool"><default>true</default></entry>
     <entry name="PauseBattery" type="Bool"><default>false</default></entry>
+    <entry name="AutoAccent" type="Bool"><default>false</default></entry>
     <entry name="Panorama" type="Bool"><default>false</default></entry>
+    <entry name="RunHook" type="Bool"><default>false</default></entry>
   </group>
 </kcfg>

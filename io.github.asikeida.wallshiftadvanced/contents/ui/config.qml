@@ -28,6 +28,8 @@ Item {
     property bool cfg_PauseCovered
     property bool cfg_PauseBattery
     property bool cfg_Panorama
+    property bool cfg_RunHook
+    property bool cfg_AutoAccent
     property bool cfg_IncludeVideos
     property string cfg_RotationMode
     property int cfg_RotateSeconds
@@ -62,6 +64,8 @@ Item {
     property var scanFolders: []
     property var zhText: ({
         "Span images across displays": "静态图片跨显示器平铺（全景）",
+        "Run ~/.config/wallshift/on-change": "切换后运行 ~/.config/wallshift/on-change",
+        "Use image accent color (plasma-apply-colorscheme)": "使用图片强调色（需 plasma-apply-colorscheme）",
         "Pause video on battery": "电池供电时暂停视频",
         "Pause behind full-screen or maximized windows": "全屏或最大化窗口遮挡时暂停",
         "Clip length (0 = full)": "片段秒数（0 为完整）",
@@ -553,9 +557,22 @@ Item {
             }
 
             QQC2.CheckBox {
+                visible: true
+                text: root.uiText("Use image accent color (plasma-apply-colorscheme)")
+                checked: cfg_AutoAccent
+                onToggled: cfg_AutoAccent = checked
+            }
+
+            QQC2.CheckBox {
                 text: root.uiText("Span images across displays")
                 checked: cfg_Panorama
                 onToggled: cfg_Panorama = checked
+            }
+
+            QQC2.CheckBox {
+                text: root.uiText("Run ~/.config/wallshift/on-change")
+                checked: cfg_RunHook
+                onToggled: cfg_RunHook = checked
             }
 
             QQC2.ComboBox {

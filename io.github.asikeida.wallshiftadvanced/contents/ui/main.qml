@@ -4,6 +4,7 @@
 
 import Qt.labs.folderlistmodel
 import QtCore
+import org.kde.kirigami as Kirigami
 import "Playlist.js" as Playlist
 import QtQuick
 import QtQuick.Window
@@ -381,7 +382,12 @@ WallpaperItem {
         root.recent = Playlist.read(cfg.RecentPaths);
         root.previousTarget = "";
         root.plays = 0;
+        const changed = root.confirmedPath !== path;
         root.confirmedPath = path;
+        if (changed && cfg.RunHook) {
+            const script = StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.config/wallshift/on-change";
+            utility.connectSource(root.shellQuote(script) + " " + root.shellQuote(path) + " " + root.shellQuote(root.Screen.name));
+        }
         cfg.CurrentMedia = path;
         cfg.CurrentIndex = index;
         if (root.mediaItems[index].kind === "image")
@@ -476,6 +482,26 @@ WallpaperItem {
         onLoaded: {
             item.outputName = Qt.binding(() => root.Screen.name);
             item.dispatch = root.control;
+        }
+    }
+
+    Kirigami.ImageColors {
+        id: colors
+        source: root.configuration.AutoAccent && MediaUtils.kindForPath(root.confirmedPath) === "image"
+            ? root.pathToUrl(root.confirmedPath) : ""
+        onPaletteChanged: {
+            if (root.configuration.AutoAccent && source && palette.length > 0)
+                accentDelay.restart();
+        }
+    }
+
+    Timer {
+        id: accentDelay
+        interval: 500
+        onTriggered: {
+            const color = String(colors.highlight);
+            if (root.settled && root.configuration.AutoAccent && colors.source && /^#[0-9a-f]{6}$/i.test(color))
+                utility.connectSource("plasma-apply-colorscheme --accent-color " + root.shellQuote(color));
         }
     }
 
