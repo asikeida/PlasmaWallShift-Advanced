@@ -5,7 +5,7 @@ pkgdesc='KDE Plasma 6 image and video wallpaper rotation with editable animated 
 arch=('any')
 url='https://github.com/asikeida/PlasmaWallShift-Advanced'
 license=('GPL-3.0-or-later')
-depends=('python-dbus' 'python-gobject' 'glib2' 'plasma-workspace' 'qt6-declarative' 'qt6-multimedia')
+depends=('python-dbus' 'python-gobject' 'glib2' 'plasma-workspace' 'plasma5support' 'kdeclarative' 'qt6-declarative' 'qt6-multimedia')
 optdepends=('ffmpegthumbs: show cached video thumbnails in the settings page'
             'kdotool: use the global cursor as the radial transition origin')
 makedepends=('qt6-shadertools')

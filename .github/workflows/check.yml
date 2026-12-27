@@ -8,13 +8,14 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install Plasma and build tools
-        run: pacman -Syu --noconfirm --needed git make gettext qt6-shadertools qt6-tools qt6-multimedia-ffmpeg plasma-workspace python-dbus python-gobject ffmpeg appstream dbus systemd
+        run: pacman -Syu --noconfirm --needed git make gettext qt6-shadertools qt6-tools qt6-multimedia-ffmpeg plasma-workspace plasma5support kdeclarative python-dbus python-gobject ffmpeg appstream dbus systemd
       - uses: actions/checkout@v4
       - name: Build and exercise the plugin
         run: |
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           export QT_QPA_PLATFORM=offscreen
-          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          SOURCE_DATE_EPOCH="$(git -c safe.directory="$GITHUB_WORKSPACE" log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
           dbus-run-session -- make integration release-check
       - uses: actions/upload-artifact@v4
         with:
