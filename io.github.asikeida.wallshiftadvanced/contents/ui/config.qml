@@ -117,6 +117,16 @@ Item {
         "Origin:": "扩散原点：",
         "Pixelate": "像素化",
         "Pixel size:": "像素尺寸：",
+        "Liquid": "液体",
+        "Ripple": "水波",
+        "Glass": "玻璃",
+        "Gaussian blur": "高斯模糊",
+        "Zoom blur": "缩放模糊",
+        "Voronoi": "碎片",
+        "Noise dissolve": "噪声溶解",
+        "Chromatic aberration": "色散",
+        "Slide": "滑动",
+        "Ink": "水墨",
         "Portal": "传送门",
         "Portal twist:": "传送门扭曲：",
         "Positioning:": "定位方式：",
@@ -728,6 +738,36 @@ Item {
                         "label": root.uiText("Portal"),
                         "value": 11
                     }, {
+                        "label": root.uiText("Liquid"),
+                        "value": 12
+                    }, {
+                        "label": root.uiText("Ripple"),
+                        "value": 13
+                    }, {
+                        "label": root.uiText("Glass"),
+                        "value": 14
+                    }, {
+                        "label": root.uiText("Gaussian blur"),
+                        "value": 15
+                    }, {
+                        "label": root.uiText("Zoom blur"),
+                        "value": 16
+                    }, {
+                        "label": root.uiText("Voronoi"),
+                        "value": 17
+                    }, {
+                        "label": root.uiText("Noise dissolve"),
+                        "value": 18
+                    }, {
+                        "label": root.uiText("Chromatic aberration"),
+                        "value": 19
+                    }, {
+                        "label": root.uiText("Slide"),
+                        "value": 20
+                    }, {
+                        "label": root.uiText("Ink"),
+                        "value": 21
+                    }, {
                         "label": root.uiText("Random"),
                         "value": 7
                     }]
@@ -1122,6 +1162,18 @@ Item {
                     text: root.uiText("Portal")
                     checked: cfg_RandomPool & 512
                     onToggled: cfg_RandomPool = checked ? (cfg_RandomPool | 512) : (cfg_RandomPool & ~512)
+                }
+
+                Repeater {
+                    model: ['Liquid', 'Ripple', 'Glass', 'Gaussian blur', 'Zoom blur', 'Voronoi', 'Noise dissolve', 'Chromatic aberration', 'Slide', 'Ink']
+                    delegate: QQC2.CheckBox {
+                        required property int index
+                        required property string modelData
+                        readonly property int bit: 1024 << index
+                        text: root.uiText(modelData)
+                        checked: !!(root.cfg_RandomPool & bit)
+                        onToggled: root.cfg_RandomPool = checked ? root.cfg_RandomPool | bit : root.cfg_RandomPool & ~bit
+                    }
                 }
 
             }

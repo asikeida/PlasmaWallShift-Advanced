@@ -244,6 +244,10 @@ Item {
             pool.push(10);
         if (mask & 512)
             pool.push(11);
+        for (let i = 0; i < 10; i++) {
+            if (mask & (1024 << i))
+                pool.push(12 + i);
+        }
         return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : 1;
     }
 

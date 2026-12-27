@@ -55,6 +55,7 @@ Item {
 
         property var source: srcOld
         property var to: srcNew
+        property real effect: root.transitionType
         property real t: 0
         property real angle: root.transitionAngle * Math.PI / 180
         property point origin: root.transitionOrigin
@@ -69,7 +70,7 @@ Item {
 
         anchors.fill: parent
         z: 5
-        fragmentShader: Qt.resolvedUrl(root.transitionType === 2 ? "shaders/simple.frag.qsb" : root.transitionType === 3 ? "shaders/wipe.frag.qsb" : root.transitionType === 4 ? "shaders/wave.frag.qsb" : root.transitionType === 5 ? "shaders/grow.frag.qsb" : root.transitionType === 6 ? "shaders/outer.frag.qsb" : root.transitionType === 8 ? "shaders/stripes.frag.qsb" : root.transitionType === 9 ? "shaders/pixelate.frag.qsb" : root.transitionType === 10 ? "shaders/iris.frag.qsb" : root.transitionType === 11 ? "shaders/portal.frag.qsb" : "shaders/crossfade.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(root.transitionType >= 12 ? "shaders/advanced.frag.qsb" : root.transitionType === 2 ? "shaders/simple.frag.qsb" : root.transitionType === 3 ? "shaders/wipe.frag.qsb" : root.transitionType === 4 ? "shaders/wave.frag.qsb" : root.transitionType === 5 ? "shaders/grow.frag.qsb" : root.transitionType === 6 ? "shaders/outer.frag.qsb" : root.transitionType === 8 ? "shaders/stripes.frag.qsb" : root.transitionType === 9 ? "shaders/pixelate.frag.qsb" : root.transitionType === 10 ? "shaders/iris.frag.qsb" : root.transitionType === 11 ? "shaders/portal.frag.qsb" : "shaders/crossfade.frag.qsb")
     }
 
     NumberAnimation {

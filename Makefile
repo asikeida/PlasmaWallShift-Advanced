@@ -14,7 +14,7 @@ KWIN_SCRIPT := tools/kwin-script/$(KWIN_SCRIPT_ID)
 SYSTEMD_UNIT := tools/systemd/wallshift-next.service
 USER_BIN ?= $(HOME)/.local/bin
 USER_SYSTEMD ?= $(HOME)/.config/systemd/user
-SHADERS := crossfade simple wipe wave grow outer stripes pixelate iris portal
+SHADERS := crossfade simple wipe wave grow outer stripes pixelate iris portal advanced
 PO := po/zh_CN/io.github.asikeida.wallshiftadvanced.po
 MO := $(PLUGIN)/contents/locale/zh_CN/LC_MESSAGES/plasma_wallpaper_io.github.asikeida.wallshiftadvanced.mo
 
