@@ -19,6 +19,9 @@ WallpaperItem {
     property bool mediaLoading: false
     property string confirmedPath: ""
     property string trashTarget: ""
+    property bool paused: false
+    property var recent: Playlist.read(root.configuration.RecentPaths)
+    property var favorites: Playlist.read(root.configuration.FavoritePaths)
     readonly property bool settled: !mediaLoading && !!confirmedPath && confirmedPath === visibleMedia
         && !wallpaperMedia.busy && !cursorLookupRunning && !trashTarget
         && confirmedPath === wallpaperMedia.currentPath && visibleMediaIndex >= 0
@@ -34,6 +37,14 @@ WallpaperItem {
     readonly property string cursorLookupCommand: "kdotool getmouselocation --shell"
     property var zhText: ({
         "Trash failed": "移到回收站失败",
+        "Previous wallpaper": "上一张壁纸",
+        "Pause": "暂停播放",
+        "Resume": "继续播放",
+        "Favorite": "收藏",
+        "Unfavorite": "取消收藏",
+        "Next favorite": "下一张收藏",
+        "Show in folder": "在文件夹中显示",
+        "Copy path": "复制路径",
         "Move to Trash": "移到回收站",
         "Next Wallpaper": "下一张壁纸",
         "No playable media": "没有可播放的媒体",
@@ -335,6 +346,7 @@ WallpaperItem {
         root.showMedia(root.nextIndex(), immediate || false);
     }
 
+    property string previousTarget: ""
     function advanceAfterPlayback() {
         if (root.visibleMedia !== wallpaperMedia.currentPath)
             return;
@@ -356,6 +368,12 @@ WallpaperItem {
         root.mediaLoading = false;
         root.statusText = "";
         const cfg = root.configuration;
+        if (root.previousTarget === path)
+            cfg.RecentPaths = JSON.stringify(root.recent.slice(root.recent.indexOf(path) + 1));
+        else if (root.confirmedPath && root.confirmedPath !== path)
+            cfg.RecentPaths = JSON.stringify(Playlist.remember(root.recent, root.confirmedPath, 50));
+        root.recent = Playlist.read(cfg.RecentPaths);
+        root.previousTarget = "";
         root.confirmedPath = path;
         cfg.CurrentMedia = path;
         cfg.CurrentIndex = index;
@@ -366,6 +384,22 @@ WallpaperItem {
         cfg.writeConfig();
         if (rotateTimer.running)
             rotateTimer.restart();
+    }
+
+    function previous() {
+        const path = root.recent.find(p => root.indexOfMedia(p) >= 0 && p !== root.confirmedPath && root.failedMediaPaths[p] === undefined);
+        if (!path)
+            return;
+        root.previousTarget = path;
+        root.showMedia(root.indexOfMedia(path), false);
+    }
+
+    function toggleFavorite() {
+        const path = root.confirmedPath;
+        root.configuration.FavoritePaths = JSON.stringify(root.favorites.includes(path)
+            ? root.favorites.filter(p => p !== path) : [path].concat(root.favorites));
+        root.favorites = Playlist.read(root.configuration.FavoritePaths);
+        root.configuration.writeConfig();
     }
 
     function trashCurrentMedia() {
@@ -396,7 +430,57 @@ WallpaperItem {
         root.updateSourceSize();
         root.resetScanFolders();
     }
+    function nextFavorite() {
+        const list = root.favorites.filter(p => root.indexOfMedia(p) >= 0 && root.failedMediaPaths[p] === undefined);
+        if (list.length)
+            root.showMedia(root.indexOfMedia(list[(list.indexOf(root.confirmedPath) + 1) % list.length]), false);
+    }
+
+    TextInput { id: clipboardField; visible: false }
+    Plasma5Support.DataSource {
+        id: utility
+        engine: "executable"
+        onNewData: function(source) { utility.disconnectSource(source); }
+    }
+
     contextualActions: [
+        PlasmaCore.Action {
+            text: root.uiText("Previous wallpaper")
+            icon.name: "go-previous"
+            enabled: root.settled && root.recent.length > 0
+            onTriggered: { root.previous() }
+        },
+        PlasmaCore.Action {
+            text: root.uiText(root.paused ? "Resume" : "Pause")
+            icon.name: "media-playback-pause"
+            enabled: true
+            onTriggered: { root.paused = !root.paused }
+        },
+        PlasmaCore.Action {
+            text: root.uiText(root.favorites.includes(root.confirmedPath) ? "Unfavorite" : "Favorite")
+            icon.name: "rating"
+            enabled: root.settled
+            onTriggered: { root.toggleFavorite() }
+        },
+        PlasmaCore.Action {
+            text: root.uiText("Next favorite")
+            icon.name: "starred"
+            enabled: root.favorites.length > 0
+            onTriggered: { root.nextFavorite() }
+        },
+        PlasmaCore.Action {
+            text: root.uiText("Show in folder")
+            icon.name: "folder-open"
+            enabled: root.settled
+            onTriggered: { utility.connectSource("dolphin --select " + root.shellQuote(root.confirmedPath)) }
+        },
+        PlasmaCore.Action {
+            text: root.uiText("Copy path")
+            icon.name: "edit-copy"
+            enabled: root.settled
+            onTriggered: { clipboardField.text = root.confirmedPath; clipboardField.selectAll(); clipboardField.copy() }
+        },
+
         PlasmaCore.Action {
             text: root.uiText("Next Wallpaper")
             icon.name: "view-refresh"
@@ -430,7 +514,7 @@ WallpaperItem {
 
         interval: Math.max(1, root.configuration.RotateSeconds || 1800) * 1000
         repeat: true
-        running: root.settled && root.mediaItems.length > 1 && root.visibleMediaKind !== "video"
+        running: root.settled && !root.paused && root.mediaItems.length > 1 && root.visibleMediaKind !== "video"
         onTriggered: root.rotateNext(false)
     }
 
@@ -575,7 +659,7 @@ WallpaperItem {
 
         anchors.fill: parent
         z: 1
-        playbackEnabled: root.visible
+        playbackEnabled: root.visible && !root.paused
         fillMode: root.configuration.FillMode
         transitionType: root.configuration.TransitionType
         transitionDuration: root.configuration.TransitionDuration
